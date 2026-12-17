@@ -10,8 +10,13 @@ project = Path(__file__).resolve().parent.parent
 root = Path(tempfile.mkdtemp(prefix="topbar-gnome50."))
 extensions = root / "home/.local/share/gnome-shell/extensions"
 extensions.mkdir(parents=True)
-shutil.copytree(project / "topbar-all-monitors@fa8i.github.io",
-                extensions / "topbar-all-monitors@fa8i.github.io")
+if os.environ.get("TOPBAR_ZIP"):
+    subprocess.run(["gnome-extensions", "install", project / "dist" / os.environ["TOPBAR_ZIP"]],
+                   env={"HOME": str(root / "home"), "XDG_DATA_HOME": str(root / "home/.local/share")},
+                   check=True)
+else:
+    shutil.copytree(project / "topbar-all-monitors@fa8i.github.io",
+                    extensions / "topbar-all-monitors@fa8i.github.io")
 fixture = extensions / "topbar-test@local"
 fixture.mkdir()
 (fixture / "metadata.json").write_text(
@@ -27,8 +32,8 @@ session = root / "session.sh"
 session.write_text("""set -euo pipefail
 gsettings set org.gnome.shell disable-extension-version-validation false
 gsettings set org.gnome.shell enabled-extensions '["topbar-test@local", "topbar-all-monitors@fa8i.github.io"]'
-gsettings set org.gnome.mutter experimental-features '["scale-monitor-framebuffer"]'
-gnome-shell --headless --wayland --no-x11 --virtual-monitor 1920x1080 --virtual-monitor 2560x1440 > "$TOPBAR_RESULTS_DIR/shell.log" 2>&1 &
+source "$TOPBAR_TEST_BLUR_SETUP"
+gnome-shell --headless --wayland --no-x11 "${virtual_monitors[@]}" > "$TOPBAR_RESULTS_DIR/shell.log" 2>&1 &
 shell_pid=$!
 trap 'kill "$shell_pid" 2>/dev/null || true; wait "$shell_pid" 2>/dev/null || true' EXIT
 /usr/bin/python3 "$TOPBAR_TEST_CHECK"
@@ -46,6 +51,7 @@ environment.update(
     XDG_SESSION_TYPE="wayland", GNOME_SHELL_SESSION_MODE="user",
     LIBGL_ALWAYS_SOFTWARE="1", TOPBAR_RESULTS_DIR=str(root),
     TOPBAR_SHELL_VERSION="50.1",
+    TOPBAR_TEST_BLUR_SETUP=str(project / "tests/gnome-compat/setup-blur.sh"),
     TOPBAR_TEST_CHECK=str(project / "tests/gnome51/check.py"))
 with (root / "session.log").open("w") as log:
     result = subprocess.run(["dbus-run-session", "--", "bash", str(session)],
