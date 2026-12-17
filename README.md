@@ -4,45 +4,32 @@ Use Activities, the calendar and Quick Settings on any monitor. The menu
 opens on the screen you clicked. Drag an empty part of the bar to move a
 maximized window. Fullscreen hides the bar only on that screen.
 
-## Installation
+## Downloads
 
-For GNOME 50, install the stable version from
-[GNOME Extensions](https://extensions.gnome.org/extension/10094/top-bar-all-monitors/)
-or [download v0.2.5](https://github.com/fa8i/topbar-all-monitors/releases/download/v0.2.5/topbar-all-monitors%40fa8i.github.io.zip).
-See [older releases](docs/releases.md#published-downloads) for previous downloads.
+[Download v0.3.0 for GNOME Shell 46 through 51](https://github.com/fa8i/topbar-all-monitors/releases/download/v0.3.0/topbar-all-monitors%40fa8i.github.io.zip) on Wayland.
+This ZIP works across Shell upgrades. For a single Shell version, choose the
+matching download below. Install only one package.
 
-## GNOME 46 to 51
-
-This branch supports GNOME Shell 46 to 51 on Wayland. The new packages are
-available to build locally. Use the combined ZIP if you plan to upgrade GNOME.
-
-| GNOME Shell | Tested with Mutter | Local package |
+| GNOME Shell | Tested with Mutter | Download |
 | --- | --- | --- |
-| 46.10 | 46.9 | `topbar-all-monitors@fa8i.github.io-gnome46.zip` |
-| 47.10 | 47.10 | `topbar-all-monitors@fa8i.github.io-gnome47.zip` |
-| 48.8 | 48.8 | `topbar-all-monitors@fa8i.github.io-gnome48.zip` |
-| 49.10 | 49.8 | `topbar-all-monitors@fa8i.github.io-gnome49.zip` |
-| 50.1 | 50.1 | `topbar-all-monitors@fa8i.github.io-gnome50.zip` |
-| 51.1 | 51.1 | `topbar-all-monitors@fa8i.github.io-gnome51.zip` |
+| 46.10 | 46.9 | [GNOME 46 ZIP](https://github.com/fa8i/topbar-all-monitors/releases/download/v0.3.0/topbar-all-monitors%40fa8i.github.io-gnome46.zip) |
+| 47.10 | 47.10 | [GNOME 47 ZIP](https://github.com/fa8i/topbar-all-monitors/releases/download/v0.3.0/topbar-all-monitors%40fa8i.github.io-gnome47.zip) |
+| 48.8 | 48.8 | [GNOME 48 ZIP](https://github.com/fa8i/topbar-all-monitors/releases/download/v0.3.0/topbar-all-monitors%40fa8i.github.io-gnome48.zip) |
+| 49.10 | 49.8 | [GNOME 49 ZIP](https://github.com/fa8i/topbar-all-monitors/releases/download/v0.3.0/topbar-all-monitors%40fa8i.github.io-gnome49.zip) |
+| 50.1 | 50.1 | [GNOME 50 ZIP](https://github.com/fa8i/topbar-all-monitors/releases/download/v0.3.0/topbar-all-monitors%40fa8i.github.io-gnome50.zip) |
+| 51.1 | 51.1 | [GNOME 51 ZIP](https://github.com/fa8i/topbar-all-monitors/releases/download/v0.3.0/topbar-all-monitors%40fa8i.github.io-gnome51.zip) |
 
-The [GitHub releases](https://github.com/fa8i/topbar-all-monitors/releases)
-page lists installable packages under Assets. The automatic source archives
-contain the whole repository.
+[Release notes](https://github.com/fa8i/topbar-all-monitors/releases/tag/v0.3.0) · [SHA-256 checksums](https://github.com/fa8i/topbar-all-monitors/releases/download/v0.3.0/SHA256SUMS) · [Older releases](docs/releases.md#published-downloads)
 
-## Build and install locally
+[GNOME Extensions](https://extensions.gnome.org/extension/10094/top-bar-all-monitors/)
+currently offers the previous release for GNOME 50.
 
-Run `gnome-shell --version` to identify your Shell version. From the repository
-root, build the packages with Python 3 and check their hashes.
+## Install the downloaded ZIP
 
-```sh
-./scripts/package.sh
-(cd dist && sha256sum --check SHA256SUMS)
-```
-
-Choose one ZIP. For example, on GNOME 46 run
+From the directory where you saved the combined ZIP, run
 
 ```sh
-gnome-extensions install dist/topbar-all-monitors@fa8i.github.io-gnome46.zip
+gnome-extensions install topbar-all-monitors@fa8i.github.io.zip
 ```
 
 Log out and back in, then run
@@ -51,8 +38,14 @@ Log out and back in, then run
 gnome-extensions enable topbar-all-monitors@fa8i.github.io
 ```
 
-The combined package is `dist/topbar-all-monitors@fa8i.github.io.zip`.
-All variants share a UUID. Install only one.
+## Build from source
+
+Run these commands from the repository root with Python 3 installed.
+
+```sh
+./scripts/package.sh
+(cd dist && sha256sum --check SHA256SUMS)
+```
 
 ## Scope and testing
 
