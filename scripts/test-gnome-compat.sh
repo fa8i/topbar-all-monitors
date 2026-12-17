@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-major="${1:?Usage: test-gnome-compat.sh 47|48|49}"
+major="${1:?Usage: test-gnome-compat.sh 46|47|48|49}"
 case "$major" in
+    46) fedora=40 ;;
     47) fedora=41 ;;
     48) fedora=42 ;;
     49) fedora=43 ;;
-    *) echo 'Supported test targets: 47, 48, 49' >&2; exit 1 ;;
+    *) echo 'Supported test targets: 46, 47, 48, 49' >&2; exit 1 ;;
 esac
 project_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 image="${TOPBAR_COMPAT_IMAGE:-topbar-gnome-compat:$major}"
