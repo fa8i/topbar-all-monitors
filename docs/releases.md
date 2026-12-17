@@ -2,7 +2,7 @@
 
 ## Published downloads
 
-These historical assets target GNOME Shell 50.
+[v0.3.1](https://github.com/fa8i/topbar-all-monitors/releases/tag/v0.3.1) and [v0.3.0](https://github.com/fa8i/topbar-all-monitors/releases/tag/v0.3.0) support GNOME Shell 46 through 51. The older downloads below target GNOME Shell 50.
 
 | Git release | Installable ZIP |
 | --- | --- |
@@ -47,3 +47,4 @@ GNOME assigns its own number. Check approval before updating the install link.
 | [6](https://extensions.gnome.org/review/75595) | 50 | Active |
 | [7](https://extensions.gnome.org/review/77976) | 50, 51 | Rejected |
 | [8](https://extensions.gnome.org/review/78758) | 50, 51 | Rejected on 2026-11-22 under the AI-generated code guideline |
+| [9](https://extensions.gnome.org/review/80221) | 46 through 51 | Submitted for review |
