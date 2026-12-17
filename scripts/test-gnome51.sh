@@ -22,6 +22,11 @@ fi
 # No host display, session/system bus, home directory, GPU or privileged mode.
 # The repository is read-only; the extension is copied to a private home.
 container="$(docker create --network none --shm-size 512m \
+    -e "TOPBAR_ZIP=${TOPBAR_ZIP:-}" \
+    -e "TOPBAR_TEST_BLUR_DIR=${TOPBAR_TEST_BLUR_DIR:-}" \
+    -e "TOPBAR_BLUR_ORDER=${TOPBAR_BLUR_ORDER:-before}" \
+    -e "TOPBAR_STRESS_CYCLES=${TOPBAR_STRESS_CYCLES:-3}" \
+    -e "TOPBAR_THREE_MONITORS=${TOPBAR_THREE_MONITORS:-0}" \
     --mount "type=bind,source=$project_dir,target=/src,readonly" "$image")"
 docker start -a "$container" || true
 exit "$(docker inspect --format '{{.State.ExitCode}}' "$container")"

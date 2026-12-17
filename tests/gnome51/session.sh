@@ -9,7 +9,11 @@ fi
 
 mkdir -p "$HOME/.local/share/gnome-shell/extensions" "$XDG_RUNTIME_DIR" /results
 chmod 700 "$XDG_RUNTIME_DIR"
-cp -a /src/topbar-all-monitors@fa8i.github.io "$HOME/.local/share/gnome-shell/extensions/"
+if [[ -n "${TOPBAR_ZIP:-}" ]]; then
+    gnome-extensions install "/src/dist/$TOPBAR_ZIP"
+else
+    cp -a /src/topbar-all-monitors@fa8i.github.io "$HOME/.local/share/gnome-shell/extensions/"
+fi
 
 # Enable Eval only inside this disposable session. Never install this fixture
 # or connect its D-Bus client to the user's desktop.
@@ -36,8 +40,9 @@ rmdir /run/systemd/seats 2>/dev/null || true
 dbus-run-session -- bash -eu -c '
     gsettings set org.gnome.shell disable-extension-version-validation false
     gsettings set org.gnome.shell enabled-extensions '\''["topbar-all-monitors@fa8i.github.io", "topbar-test@local"]'\''
+    source /src/tests/gnome-compat/setup-blur.sh
     gnome-shell --headless --wayland --no-x11 \
-        --virtual-monitor 1920x1080 --virtual-monitor 2560x1440 \
+        "${virtual_monitors[@]}" \
         > /results/shell.log 2>&1 &
     shell_pid=$!
     trap '\''kill "$shell_pid" 2>/dev/null || true'\'' EXIT
