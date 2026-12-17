@@ -1,3 +1,5 @@
+> Historical implementation, superseded by the [current test matrix](../testing.md). Commands and results below apply to the earlier source only.
+
 # GNOME Shell 51 compatibility
 
 Target: GNOME Shell **51.1** and Mutter **51.1**, retaining GNOME Shell 50.

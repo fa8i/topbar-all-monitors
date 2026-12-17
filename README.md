@@ -1,113 +1,72 @@
 # Top Bar All Monitors
 
-Top Bar All Monitors is a GNOME Shell extension that adds a real, functional
-top bar to every secondary monitor.
+Use Activities, the calendar and Quick Settings on any monitor. The menu
+opens on the screen you clicked. Drag an empty part of the bar to move a
+maximized window. Fullscreen hides the bar only on that screen.
 
-[Install Top Bar All Monitors from GNOME Extensions](https://extensions.gnome.org/extension/10094/top-bar-all-monitors/)
+## Installation
 
-## Features
+For GNOME 50, install the stable version from
+[GNOME Extensions](https://extensions.gnome.org/extension/10094/top-bar-all-monitors/)
+or [download v0.2.5](https://github.com/fa8i/topbar-all-monitors/releases/download/v0.2.5/topbar-all-monitors%40fa8i.github.io.zip).
+See [older releases](docs/releases.md#published-downloads) for previous downloads.
 
-- Native GNOME Shell panel on every non-primary monitor.
-- Activities and Overview button.
-- Clock and calendar menu.
-- Quick Settings menu and current system status indicators.
-- Reserved workspace area for maximized windows.
-- Fullscreen-aware panel behaviour.
-- Automatic monitor hot-plug support.
-- Styling synchronized with the main GNOME Shell panel.
-- Improved compatibility with themes and panel styling extensions.
+## GNOME 46 to 51
 
-Secondary panels are created after GNOME Shell finishes its startup animation,
-so styling extensions can identify their monitors using stable coordinates.
+This branch supports GNOME Shell 46 to 51 on Wayland. The new packages are
+available to build locally. Use the combined ZIP if you plan to upgrade GNOME.
 
-## GNOME versions and downloads
+| GNOME Shell | Tested with Mutter | Local package |
+| --- | --- | --- |
+| 46.10 | 46.9 | `topbar-all-monitors@fa8i.github.io-gnome46.zip` |
+| 47.10 | 47.10 | `topbar-all-monitors@fa8i.github.io-gnome47.zip` |
+| 48.8 | 48.8 | `topbar-all-monitors@fa8i.github.io-gnome48.zip` |
+| 49.10 | 49.8 | `topbar-all-monitors@fa8i.github.io-gnome49.zip` |
+| 50.1 | 50.1 | `topbar-all-monitors@fa8i.github.io-gnome50.zip` |
+| 51.1 | 51.1 | `topbar-all-monitors@fa8i.github.io-gnome51.zip` |
 
-| GNOME Shell | Source branch | Supported session | Installation |
-| --- | --- | --- | --- |
-| 50 and 51 | [`main`](https://github.com/fa8i/topbar-all-monitors/tree/main) | Wayland | [GNOME Extensions](https://extensions.gnome.org/extension/10094/top-bar-all-monitors/) |
+The [GitHub releases](https://github.com/fa8i/topbar-all-monitors/releases)
+page lists installable packages under Assets. The automatic source archives
+contain the whole repository.
 
-`main` contains the current implementation, tested on GNOME Shell 50.1 and
-51.1. Check GNOME Extensions for the review status and availability of packages
-for your Shell version. A supported version in Git may still be awaiting review
-on the website.
+## Build and install locally
 
-When a newer GNOME release requires incompatible code, the previous compatible
-implementation will be maintained in a named branch, such as `gnome-50-51`.
-Those branches and their release downloads will be listed in this table. Versions
-that share an implementation stay together; there is no separate branch for
-every GNOME release.
+Run `gnome-shell --version` to identify your Shell version. From the repository
+root, build the packages with Python 3 and check their hashes.
 
-The former `gnome-50-support` and `gnome-51-support` branches have been
-consolidated into `main`. See [branch and release policy](docs/releases.md) for
-maintenance rules and the relationship between Git tags and GNOME submissions.
-
-The extension does not import, detect, modify, or depend directly on any
-third-party extension.
-
-## Limitations
-
-- Per-monitor panel layouts are not currently configurable.
-- Panel elements cannot currently be enabled or disabled independently for
-  each monitor.
-- Extensions that explicitly add their indicators only to `Main.panel` may
-  remain limited to the primary monitor.
-
-## Manual installation
-
-Use GNOME Extensions for normal installation and updates. For manual stable
-packages, use the installable ZIP attached to a [GitHub release](https://github.com/fa8i/topbar-all-monitors/releases)
-when one is available for your Shell version. GitHub's automatic source archives
-contain the repository and are not installable extension packages.
-
-## Installation from git
-
-This installs the current development code. For an older GNOME release, choose
-the maintenance branch listed above before running the installation script.
-
-```bash
-git clone https://github.com/fa8i/topbar-all-monitors.git
-cd topbar-all-monitors
-./scripts/install-dev.sh
+```sh
+./scripts/package.sh
+(cd dist && sha256sum --check SHA256SUMS)
 ```
 
-Then log out and log back in if GNOME Shell does not detect the extension.
+Choose one ZIP. For example, on GNOME 46 run
 
-Enable it with:
+```sh
+gnome-extensions install dist/topbar-all-monitors@fa8i.github.io-gnome46.zip
+```
 
-```bash
+Log out and back in, then run
+
+```sh
 gnome-extensions enable topbar-all-monitors@fa8i.github.io
 ```
 
-## Package
+The combined package is `dist/topbar-all-monitors@fa8i.github.io.zip`.
+All variants share a UUID. Install only one.
 
-```bash
-./scripts/package.sh
-```
+## Scope and testing
 
-The generated ZIP will be available in `dist/`.
+The layout follows the stock GNOME controls. Third-party indicators, custom
+panel layouts and per-monitor preferences are outside its scope. The native
+menu is shared, so only one copy can be open at a time.
 
-## Tests
-
-Run the lifecycle regression tests with Node.js:
-
-```bash
-node --test tests/*.test.mjs
-```
-
-The tests use a simulated Shell with synthetic monitor data. They are not
-included in the extension ZIP. Check visual effects separately in GNOME Shell.
-
-For the GNOME 51.1 source audit and isolated compositor test instructions, see
-[the compatibility notes](docs/gnome-51.md).
-
-On an Ubuntu system with GNOME Shell 50.1, run the same integration checks in
-a private headless session with `python3 scripts/test-gnome50.py`. This does
-not install the candidate into the running desktop.
+See [testing and maintenance](docs/testing.md) for the virtual display tests,
+Blur My Shell setup and known limitations. See [releases](docs/releases.md)
+for the branch policy and review process.
 
 ## Support
 
-You can support the development of Top Bar All Monitors through
-[Buy Me a Coffee](https://buymeacoffee.com/fa8i).
+[Buy Me a Coffee](https://buymeacoffee.com/fa8i)
 
 ## License
 
