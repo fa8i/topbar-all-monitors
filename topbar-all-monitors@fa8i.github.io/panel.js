@@ -81,6 +81,9 @@ function setupDrag(panel, index) {
 
         const point = new Graphene.Point({x, y});
         const op = Meta.GrabOp.MOVING;
+        if (shellMajor < 49)
+            return win.begin_grab_op(op, event.get_device(), event.get_event_sequence(), event.get_time(), point);
+
         const backend = global.stage.get_context().get_backend();
         return win.begin_grab_op(op, backend.get_sprite(global.stage, event), event.get_time(), point);
     }
