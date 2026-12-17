@@ -8,7 +8,10 @@ import Graphene from 'gi://Graphene';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 
+import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+const shellMajor = Number.parseInt(Config.PACKAGE_VERSION, 10);
 
 function addButton(panel, role, alignment) {
     const source = Main.panel.statusArea[role];
@@ -82,9 +85,16 @@ function setupDrag(panel, index) {
         return win.begin_grab_op(op, backend.get_sprite(global.stage, event), event.get_time(), point);
     }
 
-    const gesture = new Clutter.ClickGesture({recognize_on_press: true});
-    gesture.connect('recognize', () => drag(gesture.get_point_event(0)));
-    panel.add_action_full('window-drag', Clutter.EventPhase.TARGET, gesture);
+    if (shellMajor >= 50) {
+        const gesture = new Clutter.ClickGesture({recognize_on_press: true});
+        gesture.connect('recognize', () => drag(gesture.get_point_event(0)));
+        panel.add_action_full('window-drag', Clutter.EventPhase.TARGET, gesture);
+    } else {
+        panel.connect('button-press-event', (_actor, event) =>
+            event.get_button() === Clutter.BUTTON_PRIMARY && drag(event));
+        panel.connect('touch-event', (_actor, event) =>
+            event.type() === Clutter.EventType.TOUCH_BEGIN && drag(event));
+    }
 }
 
 export const SecondaryPanel = GObject.registerClass({

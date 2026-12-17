@@ -3,6 +3,7 @@
   "name": "Top Bar All Monitors",
   "description": "Add a functional GNOME top bar to secondary monitors.",
   "shell-version": [
+    "49",
     "50",
     "51"
   ],
