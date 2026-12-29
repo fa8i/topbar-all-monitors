@@ -1,3 +1,7 @@
+// Generated with AI for personal use.
+// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
+// and can maintain this code.
+
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import Graphene from 'gi://Graphene';
@@ -14,13 +18,24 @@ function addButton(panel, role, alignment) {
     if (!source)
         return;
 
+    // Keep a one-to-one copy instead of stretching the source allocation.
+    const clone = new Clutter.Clone({
+        source,
+        x_align: Clutter.ActorAlign.CENTER,
+        y_align: Clutter.ActorAlign.CENTER,
+        x_expand: false,
+        y_expand: false,
+    });
+    const sync = GObject.BindingFlags.SYNC_CREATE;
+    source.bind_property('width', clone, 'width', sync);
+    source.bind_property('height', clone, 'height', sync);
     const button = new St.Button({
         accessible_name: source.accessible_name,
         can_focus: true,
         x_align: alignment,
         x_expand: true,
         y_expand: true,
-        child: new Clutter.Clone({source, y_expand: true}),
+        child: clone,
     });
     source.bind_property('visible', button, 'visible', GObject.BindingFlags.SYNC_CREATE);
     panel.add_child(button);

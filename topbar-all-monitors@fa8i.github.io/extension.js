@@ -1,3 +1,7 @@
+// Generated with AI for personal use.
+// Do NOT upload to extensions.gnome.org (EGO) unless you understand JavaScript
+// and can maintain this code.
+
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
@@ -61,13 +65,58 @@ class SecondaryPanelBox {
 export default class TopBarAllMonitorsExtension extends Extension {
     enable() {
         this._panels = [];
+        this._refreshId = 0;
+        this._refreshPending = false;
+        this._menus = ['dateMenu', 'quickSettings'].map(role => Main.panel.statusArea[role].menu);
+        for (const menu of this._menus) {
+            menu.connectObject('open-state-changed', (_menu, open) => {
+                if (!open && this._refreshPending)
+                    this._queueRefresh();
+            }, this);
+        }
+        Main.overview.connectObject(
+            'shown', () => this._queueRefresh(),
+            'hidden', () => this._queueRefresh(), this);
+        Main.screenShield?.connectObject('active-changed', () => {
+            if (!Main.screenShield.active)
+                this._queueRefresh();
+        }, this);
         Main.layoutManager.connectObject(
             'startup-complete', () => this._rebuildPanels(),
             'monitors-changed', () => this._onMonitorsChanged(), this);
         this._rebuildPanels();
     }
 
+    _queueRefresh() {
+        this._refreshPending = true;
+        if (this._refreshId)
+            GLib.Source.remove(this._refreshId);
+        // Recreate clones after the primary panel has settled. Reusing clones
+        // across overview and lock transitions can leave stale paint geometry.
+        this._refreshId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+            this._refreshId = 0;
+            // Replacing a pressed button or an open menu source interrupts input.
+            if (!Main.layoutManager._startingUp && !Main.screenShield?.active &&
+                !this._menus.some(menu => menu.isOpen) &&
+                !this._panels.some(box => Object.values(box.panel.statusArea).some(button => button.pressed))) {
+                this._refreshPending = false;
+                this._rebuildPanels();
+            }
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
     disable() {
+        if (this._refreshId) {
+            GLib.Source.remove(this._refreshId);
+            this._refreshId = 0;
+        }
+        this._refreshPending = false;
+        for (const menu of this._menus)
+            menu.disconnectObject(this);
+        this._menus = [];
+        Main.overview.disconnectObject(this);
+        Main.screenShield?.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         global.stage.disconnectObject(this);
         this._destroyPanels();
@@ -93,8 +142,16 @@ export default class TopBarAllMonitorsExtension extends Extension {
             return;
 
         for (const monitor of layout.monitors) {
-            if (monitor.index !== layout.primaryIndex)
-                this._panels.push(new SecondaryPanelBox(monitor));
+            if (monitor.index === layout.primaryIndex)
+                continue;
+            const box = new SecondaryPanelBox(monitor);
+            for (const button of Object.values(box.panel.statusArea)) {
+                button.connectObject('notify::pressed', () => {
+                    if (!button.pressed && this._refreshPending)
+                        this._queueRefresh();
+                }, this);
+            }
+            this._panels.push(box);
         }
     }
 

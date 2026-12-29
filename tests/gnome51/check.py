@@ -265,9 +265,18 @@ try:
             }})()""")
             check(f"Blur My Shell renders the secondary {role} popup", True)
         capture(f"{role}.png")
+        if role == "dateMenu":
+            evaluate("(global.topbarRefreshPanel = app._panels[0].panel, Main.screenShield.emit('active-changed'), true)")
+            wait_for("app._refreshPending && app._refreshId === 0")
+            check("unlock refresh preserves an open calendar and its source", evaluate(
+                "Main.panel.statusArea.dateMenu.menu.isOpen && app._panels[0].panel === global.topbarRefreshPanel"))
         evaluate(f"(Main.panel.statusArea.{role}.menu.close(), true)")
 
         wait_for(f"!Main.panel.statusArea.{role}.menu._boxPointer.visible")
+        if role == "dateMenu":
+            wait_for("!app._refreshPending && app._refreshId === 0 && app._panels[0].panel !== global.topbarRefreshPanel")
+            check("closing the calendar completes the deferred unlock refresh", True)
+            evaluate("(delete global.topbarRefreshPanel, true)")
         if report["initial_monitor_count"] == 3:
             click(role, 1)
             wait_for(f"Main.panel.statusArea.{role}.menu.isOpen && Main.layoutManager.findMonitorForActor(Main.panel.statusArea.{role}.menu._boxPointer)?.index === app._panels[1].monitorIndex")
@@ -290,6 +299,11 @@ try:
         "app._panels[0].panel.has_style_pseudo_class('overview')"))
     evaluate("(Main.overview.hide(), true)")
     wait_for("!Main.overview.visible")
+
+    wait_for("!app._refreshPending && app._refreshId === 0")
+    check("overview refresh preserves one-to-one clock and icon dimensions", evaluate("""
+        app._panels.every(p => Object.values(p.panel.statusArea).every(({child}) =>
+            child.width === child.source.width && child.height === child.source.height))"""))
 
     change_layout(scale=1.5)
     report["mixedScale"] = validate_panels("150% / 100% layout preserves panel geometry and struts")
