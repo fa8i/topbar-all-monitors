@@ -20,10 +20,10 @@ class Signals {
         this.handlers = this.handlers.filter(handler => handler.owner !== owner);
     }
 
-    emit(name) {
+    emit(name, ...args) {
         for (const handler of [...this.handlers]) {
             if (handler.name === name)
-                handler.callback();
+                handler.callback(this, ...args);
         }
     }
 }
@@ -45,6 +45,7 @@ class Actor extends Signals {
 
 function createShell(startingUp) {
     const idleCallbacks = new Map();
+    const timeouts = new Map();
     let nextIdleId = 1;
     function flushIdle() {
         for (const [id, callback] of idleCallbacks) {
@@ -102,13 +103,34 @@ function createShell(startingUp) {
         },
     });
     const stage = Object.assign(new Signals(), {queue_redraw() {}});
+    const menus = [new Signals(), new Signals()];
+    for (const menu of menus) {
+        menu.isOpen = false;
+        menu.setOpen = open => {
+            menu.isOpen = open;
+            menu.emit('open-state-changed', open);
+        };
+    }
+    const overview = new Signals();
+    const screenShield = Object.assign(new Signals(), {active: false});
+    function flushTimeouts() {
+        for (const [id, callback] of [...timeouts]) {
+            timeouts.delete(id);
+            callback();
+        }
+    }
     const context = vm.createContext({
         global: {stage},
-        Main: {layoutManager},
+        Main: {layoutManager, overview, screenShield,
+            panel: {statusArea: {dateMenu: {menu: menus[0]}, quickSettings: {menu: menus[1]}}}},
         Extension: class {},
         St: {BoxLayout: Actor},
         SecondaryPanel: class extends Actor {
-            constructor(index) { super({_monitorIndex: index}); }
+            constructor(index) {
+                super({_monitorIndex: index});
+                this.statusArea = Object.fromEntries(['activities', 'dateMenu', 'quickSettings']
+                    .map(role => [role, new Actor({pressed: false})]));
+            }
             vfunc_allocate() { this.emit('allocated'); }
         },
         GLib: {
@@ -117,7 +139,14 @@ function createShell(startingUp) {
                 idleCallbacks.set(id, callback);
                 return id;
             },
-            Source: {remove: id => idleCallbacks.delete(id)},
+            timeout_add(_priority, delay, callback) {
+                assert.equal(delay, 250);
+                const id = nextIdleId++;
+                timeouts.set(id, callback);
+                return id;
+            },
+            PRIORITY_DEFAULT: 0,
+            Source: {remove(id) { idleCallbacks.delete(id); timeouts.delete(id); }},
             SOURCE_REMOVE: false,
             PRIORITY_DEFAULT_IDLE: 200,
         },
@@ -125,7 +154,8 @@ function createShell(startingUp) {
     const extension = vm.runInContext(
         `${source}\nnew TopBarAllMonitorsExtension();`, context
     );
-    return {extension, layoutManager, flushIdle, idleCallbacks, stage};
+    return {extension, layoutManager, flushIdle, idleCallbacks, stage,
+        overview, screenShield, timeouts, flushTimeouts, menus};
 }
 
 test('startup and early monitor changes wait for stable stage coordinates', () => {
@@ -286,4 +316,139 @@ test('flushing a pending layout during teardown cannot queue another idle', () =
     extension.enable();
     extension.disable();
     assert.equal(idleCallbacks.size, 0);
+});
+
+
+test('refresh replaces stale panels after overview transitions and unlock', () => {
+    const {extension, layoutManager, overview, screenShield, flushTimeouts} = createShell(false);
+    extension.enable();
+    flushTimeouts();
+    for (const signal of ['shown', 'hidden', 'active-changed']) {
+        const previous = [...layoutManager.chrome][0];
+        (signal === 'active-changed' ? screenShield : overview).emit(signal);
+        assert.equal(previous.destroyed, undefined, 'wait for primary panel geometry');
+        flushTimeouts();
+        assert.equal(previous.destroyed, true);
+        assert.equal(layoutManager.chrome.size, 1);
+        assert.notEqual([...layoutManager.chrome][0], previous);
+        layoutManager.allocatePanels();
+        assert.equal(layoutManager.struts.has([...layoutManager.chrome][0]), true);
+    }
+    extension.disable();
+});
+
+test('refresh coalesces transitions and never recreates panels while locked', () => {
+    const {extension, layoutManager, overview, screenShield, timeouts, flushTimeouts} = createShell(false);
+    extension.enable();
+    overview.emit('shown');
+    overview.emit('hidden');
+    assert.equal(timeouts.size, 1);
+    screenShield.active = true;
+    screenShield.emit('active-changed');
+    const previous = [...layoutManager.chrome][0];
+    flushTimeouts();
+    assert.equal(previous.destroyed, undefined);
+    assert.equal(timeouts.size, 0);
+    screenShield.active = false;
+    screenShield.emit('active-changed');
+    flushTimeouts();
+    assert.equal(previous.destroyed, true);
+    extension.disable();
+});
+
+test('enable during unlock refreshes after the shield becomes inactive', () => {
+    const {extension, layoutManager, screenShield, flushTimeouts} = createShell(false);
+    screenShield.active = true;
+    extension.enable();
+    const previous = [...layoutManager.chrome][0];
+    flushTimeouts();
+    assert.equal(previous.destroyed, undefined);
+    screenShield.active = false;
+    screenShield.emit('active-changed');
+    flushTimeouts();
+    assert.equal(previous.destroyed, true);
+    extension.disable();
+});
+
+test('disable cancels refresh and disconnects overview and shield signals', () => {
+    const {extension, layoutManager, overview, screenShield, timeouts, flushTimeouts} = createShell(false);
+    extension.enable();
+    overview.emit('shown');
+    assert.equal(timeouts.size, 1);
+    extension.disable();
+    assert.equal(timeouts.size, 0);
+    assert.equal(overview.handlers.length, 0);
+    assert.equal(screenShield.handlers.length, 0);
+    overview.emit('hidden');
+    screenShield.emit('active-changed');
+    flushTimeouts();
+    assert.equal(layoutManager.chrome.size, 0);
+    extension.enable();
+    assert.equal(overview.handlers.length, 2);
+    assert.equal(screenShield.handlers.length, 1);
+    extension.disable();
+});
+
+
+test('normal enable does not queue a refresh that could close a newly opened menu', () => {
+    const {extension, timeouts} = createShell(false);
+    extension.enable();
+    assert.equal(timeouts.size, 0);
+    extension.disable();
+});
+
+
+test('refresh waits for open menus to close without polling or destroying their source', () => {
+    const {extension, layoutManager, overview, menus, timeouts, flushTimeouts} = createShell(false);
+    extension.enable();
+    const previous = [...layoutManager.chrome][0];
+    menus[0].setOpen(true);
+    menus[1].setOpen(true);
+    overview.emit('hidden');
+    flushTimeouts();
+    assert.equal(previous.destroyed, undefined);
+    assert.equal(timeouts.size, 0, 'wait on menu signals instead of polling');
+    menus[0].setOpen(false);
+    flushTimeouts();
+    assert.equal(previous.destroyed, undefined, 'the other menu is still open');
+    menus[1].setOpen(false);
+    flushTimeouts();
+    assert.equal(previous.destroyed, true);
+    assert.equal(timeouts.size, 0);
+    menus[0].setOpen(true);
+    menus[0].setOpen(false);
+    assert.equal(timeouts.size, 0, 'ordinary menu closure does not refresh');
+    extension.disable();
+    assert.ok(menus.every(menu => menu.handlers.length === 0));
+});
+
+test('disable drops a refresh deferred by an open menu', () => {
+    const {extension, layoutManager, overview, menus, timeouts, flushTimeouts} = createShell(false);
+    extension.enable();
+    menus[0].setOpen(true);
+    overview.emit('hidden');
+    flushTimeouts();
+    extension.disable();
+    menus[0].setOpen(false);
+    assert.equal(timeouts.size, 0);
+    assert.equal(layoutManager.chrome.size, 0);
+    assert.ok(menus.every(menu => menu.handlers.length === 0));
+});
+
+
+test('refresh waits for a pressed button to release before replacing its panel', () => {
+    const {extension, layoutManager, overview, timeouts, flushTimeouts} = createShell(false);
+    extension.enable();
+    const previous = [...layoutManager.chrome][0];
+    const button = previous.children[0].statusArea.dateMenu;
+    button.pressed = true;
+    overview.emit('hidden');
+    flushTimeouts();
+    assert.equal(previous.destroyed, undefined, 'do not interrupt a click between press and release');
+    assert.equal(timeouts.size, 0);
+    button.pressed = false;
+    button.emit('notify::pressed');
+    flushTimeouts();
+    assert.equal(previous.destroyed, true);
+    extension.disable();
 });

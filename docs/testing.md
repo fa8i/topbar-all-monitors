@@ -43,10 +43,13 @@ effects, popup surfaces, static and dynamic blur, and reloading Blur My Shell.
   box for each non-primary monitor. On layout changes the old boxes go away
   immediately. The next frame gives the primary controls their new size before
   they are mirrored. The box gets its public name and reserves space once its
-  monitor can be identified. Disable cancels the frame callback and idle work.
+  monitor can be identified. Overview transitions and unlock schedule a debounced refresh after the primary
+  controls settle, waiting for clicks to finish and open menus to close.
+  Disable cancels the frame callback, refresh timeout and idle work.
 - [panel.js](../topbar-all-monitors@fa8i.github.io/panel.js) uses three
   `Clutter.Clone` actors inside clickable buttons. GNOME owns the original
-  controls, status services and popup menus. The secondary button becomes the
+  controls, status services and popup menus. Clone width and height follow the
+  source allocation without expanding the copied content. The secondary button becomes the
   menu source while open so that a fullscreen window on the primary display
   cannot close it. Check restoration on close and when hiding a panel.
 - Window dragging passes a device and event sequence through Shell 48.
@@ -81,3 +84,19 @@ display changes. The same warnings occurred in control sessions without
 Top Bar All Monitors on each of the six Shell versions. The final runs had
 no JavaScript errors, critical messages or allocation warnings naming the
 secondary panels or their clones.
+
+
+## Physical-display regression: stretched or clipped clones
+
+On Ubuntu 26.04.1 with GNOME Shell 50.1 on Wayland, the secondary clock and
+Quick Settings icons could become stretched and then clipped after opening
+the application grid or unlocking. Disabling and enabling the extension
+restored their appearance temporarily. The local fix was confirmed by the
+reporter on 1920×1080 and 2560×1080 displays, both at 100% scale.
+
+After loading the changed code in a new login session, open and close the
+application grid, then lock and unlock the session. Repeat both transitions
+and check the secondary clock and status icons. Also check that their menus
+still open on the clicked monitor. Unit tests cover refresh scheduling,
+cleanup, click/menu deferral and size bindings; virtual software-rendered displays cannot establish
+that the original physical-display rendering problem is fixed.
