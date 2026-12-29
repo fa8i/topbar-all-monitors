@@ -14,13 +14,28 @@ function addButton(panel, role, alignment) {
     if (!source)
         return;
 
+    const clone = new Clutter.Clone({
+        source,
+        x_align: Clutter.ActorAlign.CENTER,
+        y_align: Clutter.ActorAlign.CENTER,
+        x_expand: false,
+        y_expand: false,
+    });
+    // The preferred size can differ from the space Shell gave the button.
+    const syncSize = () => {
+        if (source.has_allocation())
+            clone.set_size(source.width, source.height);
+    };
+    source.connectObject('notify::allocation', syncSize, clone);
+    syncSize();
+
     const button = new St.Button({
         accessible_name: source.accessible_name,
         can_focus: true,
         x_align: alignment,
         x_expand: true,
         y_expand: true,
-        child: new Clutter.Clone({source, y_expand: true}),
+        child: clone,
     });
     source.bind_property('visible', button, 'visible', GObject.BindingFlags.SYNC_CREATE);
     panel.add_child(button);
