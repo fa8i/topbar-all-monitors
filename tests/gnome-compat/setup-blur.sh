@@ -3,6 +3,8 @@ gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us')]"
 if [[ -n "${TOPBAR_TEST_BLUR_DIR:-}" ]]; then
     cp -a "$TOPBAR_TEST_BLUR_DIR" "$HOME/.local/share/gnome-shell/extensions/blur-my-shell@aunetx"
     glib-compile-schemas "$HOME/.local/share/gnome-shell/extensions/blur-my-shell@aunetx/schemas"
+    gsettings --schemadir "$HOME/.local/share/gnome-shell/extensions/blur-my-shell@aunetx/schemas" \
+        set org.gnome.shell.extensions.blur-my-shell power-saver false
     export TOPBAR_TEST_BLUR=1
 fi
 

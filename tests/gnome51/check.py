@@ -291,6 +291,26 @@ try:
     evaluate("(Main.overview.hide(), true)")
     wait_for("!Main.overview.visible")
 
+    same_size = """app._panels.every(p => Object.values(p.panel.statusArea).every(
+        ({child}) => child.width === child.source.width && child.height === child.source.height))"""
+    evaluate("(Main.overview.showApps(), true)")
+    wait_for("Main.overview.visible && !Main.overview.animationInProgress")
+    evaluate("(Main.overview.hide(), true)")
+    wait_for("!Main.overview.visible")
+    wait_for(same_size)
+    check("clones match the primary controls after leaving the app grid", True)
+
+    evaluate("(app._panels[0].panel.set_style('height: 48px;'), true)")
+    wait_for("app._panels[0].panel.height === 48")
+    wait_for(same_size)
+    check("a taller secondary panel does not stretch the controls", True)
+    evaluate("(app._panels[0].panel.set_style(null), true)")
+    evaluate("(Main.panel.statusArea.dateMenu.width = 220, true)")
+    wait_for("Main.panel.statusArea.dateMenu.width === 220 && " + same_size)
+    evaluate("(Main.panel.statusArea.dateMenu.width = -1, true)")
+    wait_for("Main.panel.statusArea.dateMenu.width !== 220 && " + same_size)
+    check("resizing the clock preserves the allocated height", True)
+
     change_layout(scale=1.5)
     report["mixedScale"] = validate_panels("150% / 100% layout preserves panel geometry and struts")
 
